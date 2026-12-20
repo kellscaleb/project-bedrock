@@ -1,0 +1,51 @@
+# Terraform working directories
+.terraform/
+**/.terraform/
+
+# Terraform state
+*.tfstate
+*.tfstate.*
+emulator.tfstate*
+
+# Terraform variable files
+*.tfvars
+*.tfvars.json
+!terraform/emulator.tfvars
+
+# Emulator-specific override
+emulator_override.tf
+**/emulator_override.tf
+
+# Terraform plan files
+*.tfplan
+tfplan
+
+# Keep .terraform.lock.hcl under version control
+
+# AWS credentials and private keys
+.aws/
+**/.aws/
+*.pem
+*.key
+*.ppk
+credentials
+
+# Environment files
+.env
+.env.*
+!.env.example
+
+# Logs and temporary files
+*.log
+*.tmp
+*.bak
+*.swp
+
+# IDE files
+.vscode/
+.idea/
+
+# Operating system files
+.DS_Store
+Thumbs.db
+desktop.ini
