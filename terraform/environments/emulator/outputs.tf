@@ -52,3 +52,28 @@ output "ecr_repository_arns" {
   description = "ARNs of all Project Bedrock ECR repositories"
   value       = module.ecr.repository_arns
 }
+
+output "redis_cluster_id" {
+  description = "Redis cache cluster identifier"
+  value       = module.redis.redis_cluster_id
+}
+
+output "redis_endpoint" {
+  description = "Redis cache cluster endpoint"
+  value       = module.redis.redis_endpoint
+}
+
+output "redis_port" {
+  description = "Redis cache port"
+  value       = module.redis.redis_port
+}
+
+output "redis_engine_version" {
+  description = "Redis engine version"
+  value       = module.redis.redis_engine_version
+}
+
+output "redis_subnet_group" {
+  description = "Redis subnet group name"
+  value       = module.redis.redis_subnet_group
+}
