@@ -20,6 +20,7 @@ provider "aws" {
 
   dynamic "endpoints" {
     for_each = var.use_emulator ? [1] : []
+
     content {
       ec2            = "https://127.0.0.1:9297"
       eks            = "https://127.0.0.1:9297"
@@ -33,7 +34,8 @@ provider "aws" {
 
   default_tags {
     tags = {
-      Project = "barakat-2026-capstone"
+      Project = "project-bedrock"
     }
   }
 }
+
