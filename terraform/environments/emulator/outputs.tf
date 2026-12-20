@@ -37,3 +37,18 @@ output "private_route_table_id" {
   description = "ID of the private route table"
   value       = module.networking.private_route_table_id
 }
+
+output "ecr_repository_names" {
+  description = "Names of all Project Bedrock ECR repositories"
+  value       = module.ecr.repository_names
+}
+
+output "ecr_repository_urls" {
+  description = "URLs of all Project Bedrock ECR repositories"
+  value       = module.ecr.repository_urls
+}
+
+output "ecr_repository_arns" {
+  description = "ARNs of all Project Bedrock ECR repositories"
+  value       = module.ecr.repository_arns
+}
