@@ -10,7 +10,7 @@ emulator.tfstate*
 # Terraform variable files
 *.tfvars
 *.tfvars.json
-!terraform/emulator.tfvars
+!terraform/environments/emulator/emulator.tfvars
 
 # Emulator-specific override
 emulator_override.tf
