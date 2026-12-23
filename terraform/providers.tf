@@ -33,7 +33,7 @@ provider "aws" {
 
   default_tags {
     tags = {
-      Project = "barakat-2026-capstone"
+      Project = "baraka-2026-capstone"
     }
   }
 }

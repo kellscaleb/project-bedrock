@@ -1,0 +1,93 @@
+name: Build and Deploy Online Boutique
+
+on:
+  push:
+    branches: [ main ]
+    paths:
+      - 'src/**'
+      - 'helm/**'
+      - 'k8s/**'
+  workflow_dispatch:
+
+permissions:
+  id-token: write
+  contents: read
+
+env:
+  AWS_REGION: us-east-1
+  EKS_CLUSTER: project-bedrock-cluster
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        include:
+          - service: adservice
+            context: src/adservice
+          - service: cartservice
+            context: src/cartservice/src
+          - service: checkoutservice
+            context: src/checkoutservice
+          - service: currencyservice
+            context: src/currencyservice
+          - service: emailservice
+            context: src/emailservice
+          - service: frontend
+            context: src/frontend
+          - service: loadgenerator
+            context: src/loadgenerator
+          - service: paymentservice
+            context: src/paymentservice
+          - service: productcatalogservice
+            context: src/productcatalogservice
+          - service: recommendationservice
+            context: src/recommendationservice
+          - service: shippingservice
+            context: src/shippingservice
+    steps:
+      - uses: actions/checkout@v4
+      - uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: arn:aws:iam::610475503796:role/bedrock-github-actions
+          aws-region: ${{ env.AWS_REGION }}
+      - id: login-ecr
+        uses: aws-actions/amazon-ecr-login@v2
+      - uses: docker/setup-buildx-action@v3
+      - name: Build and push ${{ matrix.service }}
+        uses: docker/build-push-action@v6
+        with:
+          context: ${{ matrix.context }}
+          platforms: linux/amd64
+          push: true
+          tags: ${{ steps.login-ecr.outputs.registry }}/project-bedrock/${{ matrix.service }}:${{ github.sha }}
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: arn:aws:iam::610475503796:role/bedrock-github-actions
+          aws-region: ${{ env.AWS_REGION }}
+      - name: Update kubeconfig
+        run: aws eks update-kubeconfig --name ${{ env.EKS_CLUSTER }} --region ${{ env.AWS_REGION }}
+      - name: Deploy Online Boutique with Helm
+        run: |
+          ACCOUNT_ID=$(aws sts get-caller-identity --query Account --output text)
+          PREFIX="${ACCOUNT_ID}.dkr.ecr.${AWS_REGION}.amazonaws.com/project-bedrock"
+          REDIS=$(aws secretsmanager get-secret-value --secret-id project-bedrock/cart-redis --query SecretString --output text)
+          helm upgrade --install onlineboutique ./helm-chart \
+            -n online-boutique --create-namespace \
+            -f helm/values-eks.yaml \
+            --set images.repository="$PREFIX" \
+            --set images.tag="${{ github.sha }}" \
+            --set cartDatabase.connectionString="$REDIS" \
+            --wait --timeout 10m
+      - name: Apply Ingress and verify health
+        run: |
+          kubectl apply -f k8s/ingress.yaml
+          ALB=$(kubectl get ingress boutique-ingress -n online-boutique -o jsonpath='{.status.loadBalancer.ingress[0].hostname}')
+          STATUS=$(curl -s -o /dev/null -w '%{http_code}' "http://$ALB/_healthz")
+          test "$STATUS" -eq 200

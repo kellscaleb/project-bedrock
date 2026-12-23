@@ -5,7 +5,7 @@ variable "aws_region" {
 }
 
 variable "use_emulator" {
-  description = "Set true to route Terraform API calls to the local AWS Emulator"
+  description = "Route Terraform requests to the local AWS emulator"
   type        = bool
   default     = false
 }
@@ -16,20 +16,61 @@ variable "student_id" {
   default     = "altsoebar0260296"
 }
 
+variable "project_name" {
+  description = "Project name"
+  type        = string
+  default     = "project-bedrock"
+}
+
+variable "project_tag" {
+  description = "Project identification tag"
+  type        = string
+  default     = "baraka-2026-capstone"
+}
+
+variable "vpc_cidr" {
+  description = "CIDR range for the project VPC"
+  type        = string
+  default     = "10.0.0.0/16"
+}
+
 variable "cluster_name" {
-  description = "Name of the Amazon EKS cluster"
+  description = "EKS cluster name"
   type        = string
   default     = "project-bedrock-cluster"
 }
 
 variable "github_repo" {
-  description = "GitHub repository (owner/repo) allowed to assume the GitHub Actions OIDC role"
+  description = "GitHub repository"
   type        = string
   default     = "kellscaleb/project-bedrock"
 }
 
 variable "alert_email" {
-  description = "Email address for AWS Budget 80% spend alerts"
+  description = "Email address for budget notifications"
   type        = string
-  default     = "acquayecaleb@gmail.com"
+}
+
+variable "budget_limit" {
+  description = "Monthly budget in USD"
+  type        = number
+  default     = 20
+}
+
+variable "node_desired_capacity" {
+  description = "Desired number of EKS worker nodes"
+  type        = number
+  default     = 3
+}
+
+variable "node_min_capacity" {
+  description = "Minimum number of EKS worker nodes"
+  type        = number
+  default     = 2
+}
+
+variable "node_max_capacity" {
+  description = "Maximum number of EKS worker nodes"
+  type        = number
+  default     = 3
 }

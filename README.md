@@ -1,59 +1,33 @@
-# PROJECT BEDROCK
-## Infrastructure Automation and Microservices Deployment
+# Project Bedrock — InnovateMart on Amazon EKS
 
-cat > README.md <<'EOF'
-# PROJECT BEDROCK
-## Infrastructure Automation and Microservices Deployment
+## Architecture
+![Project Bedrock Architecture](architecture.png)
 
-### 1. Introduction
-Project Bedrock is a DevOps infrastructure automation project designed to establish the cloud infrastructure for a containerised microservices application using Terraform, AWS, Kubernetes and Helm.
+Production deployment of Google's Online Boutique (`v0.10.7`) on Amazon EKS (`1.37`) in `us-east-1`, backed by Amazon ElastiCache for Redis, AWS Secrets Manager, Amazon ECR, AWS Load Balancer Controller, GitHub Actions OIDC, and `kube-prometheus-stack` monitoring.
 
-### 2. Project Objectives
-- Automate infrastructure provisioning using Terraform.
-- Establish a secure VPC with public and private subnets.
-- Create 11 Amazon ECR repositories.
-- Provision Redis caching infrastructure.
-- Define an Amazon EKS Kubernetes cluster.
-- Configure IAM users, roles and GitHub Actions OIDC.
-- Establish a monthly AWS budget alert.
-- Prepare Kubernetes application deployment and monitoring.
+## Prerequisites
+- Terraform >= 1.11, AWS CLI v2, `kubectl`, Helm 3, Docker, `jq`
+- S3 state bucket: `bedrock-tfstate-altsoebar0260296`
 
-### 3. Technology Stack
+## Rehearsal on the AWS Emulator
+1. Start the local AWS Emulator on port `9297` and export emulator credentials.
+2. Create `terraform/emulator_override.tf` (gitignored) for local state.
+3. Run `terraform init`, `terraform apply -var-file=emulator.tfvars`, and `terraform plan -var-file=emulator.tfvars` to verify zero drift (`evidence/emulator-apply.txt`, `evidence/emulator-replan.txt`).
 
-| Technology | Purpose |
-|---|---|
-| Terraform | Infrastructure as Code |
-| AWS | Cloud infrastructure |
-| AWS Emulator | Local infrastructure rehearsal |
-| Amazon VPC | Network infrastructure |
-| Amazon ECR | Container image repositories |
-| Amazon EKS | Kubernetes cluster |
-| Redis | Application caching |
-| IAM | Identity and access management |
-| GitHub Actions OIDC | CI/CD authentication |
-| Kubernetes | Container orchestration |
-| Helm | Kubernetes package management |
-| Prometheus | Monitoring |
-| Grafana | Monitoring dashboards |
-| Git/GitHub | Version control |
+## Deploy
+1. Provision AWS infrastructure: `cd terraform && terraform init && terraform apply`
+2. Install AWS Load Balancer Controller into `kube-system`.
+3. Build & push the 11 Online Boutique images to ECR (`linux/amd64`, tagged with commit SHA).
+4. Deploy `onlineboutique` Helm release in `online-boutique` with `helm/values-eks.yaml` and apply `k8s/ingress.yaml`.
+5. Install `kube-prometheus-stack` (`kps`) in `monitoring` with `monitoring/kps-values.yaml`.
 
-### 4. Repository Structure
+## Pipeline
+- `.github/workflows/terraform.yml`: OIDC-authenticated Terraform plan on PRs (posted as `### Terraform plan` comment) and apply on `main` using the `production` environment.
+- `.github/workflows/deploy.yml`: Matrix builds all 11 images for `linux/amd64`, pushes to ECR, upgrades the `onlineboutique` Helm release, applies `k8s/ingress.yaml`, and verifies `/_healthz` returns `200`.
 
-```text
-project-bedrock/
-├── terraform/
-│   ├── environments/
-│   │   ├── emulator/
-│   │   └── production/
-│   └── modules/
-│       ├── networking/
-│       ├── ecr/
-│       ├── redis/
-│       ├── eks/
-│       ├── iam/
-│       └── budget/
-├── helm/
-├── k8s/
-├── monitoring/
-├── evidence/
-└── README.md
+## Teardown
+Run these steps in exact order to avoid orphaned ALBs blocking VPC deletion:
+1. `kubectl delete -f k8s/ingress.yaml` and wait until the ALB is deleted in the EC2 console.
+2. `helm uninstall kps -n monitoring && helm uninstall onlineboutique -n online-boutique && helm uninstall aws-load-balancer-controller -n kube-system`
+3. `cd terraform && terraform destroy`
+4. Delete the `bedrock-dev-view` access key, then empty and delete `bedrock-tfstate-altsoebar0260296`.
